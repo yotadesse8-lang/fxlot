@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>FxLots Pro | GBPUSD, XAUUSD & NAS100 Calculator</title>
+    <meta name="description" content="Exact unit lot size calculator for Forex, Gold, and Indices.">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS (CDN for easy deployment) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        brand: {
+                            bg: '#0B0F19', card: '#111827', border: '#1F2937',
+                            primary: '#3B82F6', primaryHover: '#2563EB',
+                            accent: '#22C55E', danger: '#EF4444',
+                            text: '#F9FAFB', muted: '#9CA3AF'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- Feather Icons -->
+    <script src="https://unpkg.com/feather-icons"></script>
+
+    <style>
+        body { background-color: #0B0F19; color: #F9FAFB; -webkit-font-smoothing: antialiased; }
+        input[type="number"], select { font-size: 16px !important; }
+        
+        /* Remove default spin buttons for numbers */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type="number"] { -moz-appearance: textfield; }
+        
+        /* Placeholder styling */
+        ::placeholder { color: #4B5563; opacity: 1; }
+        
+        /* Custom Range Slider */
+        input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none; height: 20px; width: 20px; border-radius: 50%;
+            background: #3B82F6; cursor: pointer; margin-top: -8px; box-shadow: 0 0 10px rgba(59, 130, 246, 0.5);
+            transition: transform 0.1s;
+        }
+        input[type=range]::-webkit-slider-thumb:active { transform: scale(1.2); }
+        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 6px; cursor: pointer; background: #1F2937; border-radius: 4px; }
+        
+        /* Pulse Animation for Updates */
+        @keyframes subtle-pulse { 
+            0% { transform: scale(1); opacity: 1; } 
+            50% { transform: scale(1.02); opacity: 0.8; } 
+            100% { transform: scale(1); opacity: 1; } 
+        }
+        .update-pulse { animation: subtle-pulse 0.2s ease-in-out; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans">
+
+    <!-- Navbar -->
+    <nav class="border-b border-brand-border bg-brand-bg/80 backdrop-blur-md sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2 text-2xl font-bold tracking-tight">
+                <i data-feather="target" class="text-brand-primary"></i>
+                <span>Fx<span class="text-brand-primary">Lots</span> PRO</span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Calculator Section -->
+    <main class="flex-grow px-4 pt-10 pb-20">
+        <div class="max-w-5xl mx-auto">
+            
+            <div class="text-center mb-10">
+                <h1 class="text-3xl md:text-5xl font-extrabold mb-4 text-white">Exact Unit Calculator</h1>
+                <p class="text-brand-muted text-lg">Designed specifically for the complexities of <span class="text-white font-semibold">Gold, Indices, and Forex</span>.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10">
+                
+                <!-- Inputs Form (Left) -->
+                <div class="lg:col-span-7 bg-brand-card border border-brand-border p-6 md:p-8 rounded-2xl shadow-xl">
+                    <form id="calc-form" class="space-y-6" onsubmit="event.preventDefault();">
+                        
+                        <!-- Asset Selection -->
+                        <div>
+                            <label class="block text-sm font-medium text-brand-muted mb-3">Select Asset Category</label>
+                            <div class="grid grid-cols-3 gap-3">
+                                <button type="button" class="asset-btn bg-brand-primary text-white border-brand-primary border-2 py-3 rounded-xl font-bold transition" data-asset="GBPUSD">Forex<br><span class="text-xs font-normal opacity-80">GBPUSD</span></button>
+                                <button type="button" class="asset-btn bg-brand-bg border-brand-border text-brand-muted border-2 py-3 rounded-xl font-bold hover:border-brand-primary/50 transition" data-asset="XAUUSD">Metals<br><span class="text-xs font-normal opacity-80">XAUUSD</span></button>
+                                <button type="button" class="asset-btn bg-brand-bg border-brand-border text-brand-muted border-2 py-3 rounded-xl font-bold hover:border-brand-primary/50 transition" data-asset="NAS100">Indices<br><span class="text-xs font-normal opacity-80">NAS100</span></button>
+                            </div>
+                        </div>
+
+                        <!-- Account Balance & Risk Grid -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label class="block text-sm font-medium text-brand-muted mb-2">Account Balance</label>
+                                <div class="relative">
+                                    <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-brand-muted font-medium">$</div>
+                                    <input type="number" id="balance" placeholder="10000" min="1" class="w-full bg-brand-bg border border-brand-border focus:border-brand-primary focus:ring-1 focus:ring-brand-primary rounded-xl py-3 pl-8 pr-4 text-white font-medium outline-none transition-all" required>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium text-brand-muted mb-2 flex justify-between">
+                                    <span>Risk Profile</span>
+                                    <span id="risk-display" class="text-brand-primary font-bold">0.0%</span>
+                                </label>
+                                <div class="flex items-center gap-3">
+                                    <input type="range" id="risk-slider" min="0.1" max="10" step="0.1" value="0" class="flex-grow">
+                                    <div class="relative w-20">
+                                        <input type="number" id="risk-input" placeholder="1.0" min="0.1" step="0.1" class="w-full bg-brand-bg border border-brand-border rounded-lg py-2 pl-2 pr-6 text-center text-white font-medium outline-none transition-all">
+                                        <span class="absolute inset-y-0 right-2 flex items-center text-brand-muted">%</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <hr class="border-brand-border">
+
+                        <!-- Critical Variables -->
+                        <div class="bg-blue-900/10 border border-blue-900/30 p-5 rounded-xl space-y-5">
+                            <h3 class="text-sm font-semibold text-blue-400 flex items-center gap-2">
+                                <i data-feather="settings" class="w-4 h-4"></i> Asset Specifications
+                            </h3>
+                            
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <!-- Stop Loss -->
+                                <div>
+                                    <label id="sl-label" class="block text-sm font-medium text-brand-muted mb-2">Stop Loss (Pips)</label>
+                                    <input type="number" id="stop-loss" placeholder="50" min="0.1" step="0.1" class="w-full bg-brand-bg border border-brand-danger/50 focus:border-brand-danger focus:ring-1 focus:ring-brand-danger rounded-xl py-3 px-4 text-white font-medium outline-none transition-all" required>
+                                </div>
+
+                                <!-- Contract Size -->
+                                <div>
+                                    <label class="block text-sm font-medium text-brand-muted mb-2 flex justify-between items-center">
+                                        <span>Contract Size (1 Lot)</span>
+                                    </label>
+                                    <div class="relative">
+                                        <input type="number" id="contract-size" placeholder="100000" min="1" class="w-full bg-brand-bg border border-brand-border focus:border-brand-primary focus:ring-1 focus:ring-brand-primary rounded-xl py-3 px-4 text-white font-medium outline-none transition-all" required>
+                                        <div id="unit-label" class="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none text-brand-muted text-sm">Units</div>
+                                    </div>
+                                    <p id="contract-helper" class="text-xs text-brand-muted mt-2">Standard: 100,000 units</p>
+                                </div>
+                            </div>
+                        </div>
+
+                    </form>
+                </div>
+
+                <!-- Results Output (Right / Sticky) -->
+                <div class="lg:col-span-5 relative">
+                    <div class="sticky top-24 bg-gradient-to-b from-brand-card to-brand-bg border border-brand-border p-6 rounded-2xl shadow-2xl flex flex-col justify-between h-full">
+                        
+                        <div class="text-center mb-6">
+                            <h3 class="text-lg font-medium text-brand-muted mb-2">Platform Lot Size</h3>
+                            
+                            <!-- Main Lot Output -->
+                            <div id="result-lot" class="text-6xl font-black text-brand-muted tracking-tighter mb-4 break-words">0.00</div>
+                            
+                            <!-- Exact Units Box -->
+                            <div class="inline-flex flex-col items-center bg-brand-bg/50 border border-brand-border px-6 py-3 rounded-xl w-full">
+                                <span class="text-xs text-brand-muted uppercase tracking-wider mb-1">Exact Position Size</span>
+                                <div class="flex items-baseline gap-1">
+                                    <span id="result-units" class="font-bold text-xl text-white tracking-wide">0</span>
+                                    <span id="result-units-label" class="text-sm text-brand-muted uppercase">Units</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-brand-bg border border-brand-border rounded-xl p-4 mb-6 space-y-3">
+                            <div class="flex justify-between items-center">
+                                <span class="text-brand-muted text-sm flex items-center gap-1">
+                                    <i data-feather="shield" class="w-4 h-4"></i> Capital at Risk:
+                                </span>
+                                <span id="result-risk-amount" class="text-brand-danger font-bold text-lg">$0.00</span>
+                            </div>
+                            <div class="w-full h-px bg-brand-border"></div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-brand-muted text-sm flex items-center gap-1" id="point-value-label">
+                                    <i data-feather="trending-up" class="w-4 h-4"></i> Value per Pip (1 Lot):
+                                </span>
+                                <span id="result-pip-value" class="text-white font-medium text-sm">$0.00</span>
+                            </div>
+                        </div>
+
+                        <button id="copy-btn" class="w-full flex items-center justify-center gap-2 bg-brand-primary hover:bg-brand-primaryHover text-white font-medium py-4 rounded-xl transition-all shadow-lg shadow-brand-primary/20 active:scale-[0.98]">
+                            <i data-feather="copy" class="w-5 h-5"></i>
+                            <span id="copy-text">Copy Strategy Parameters</span>
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Education Section -->
+    <section class="bg-brand-card py-16 border-t border-brand-border mt-auto">
+        <div class="max-w-5xl mx-auto px-4">
+            <h2 class="text-2xl font-bold mb-8 text-center text-white">Why Brokers Complicate This (And How We Fix It)</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="bg-brand-bg p-6 rounded-xl border border-brand-border hover:border-brand-primary/50 transition-colors">
+                    <h3 class="text-lg font-bold text-white mb-2 flex items-center gap-2">
+                        <span class="text-2xl">💷</span> Forex (GBPUSD)
+                    </h3>
+                    <p class="text-sm text-brand-muted leading-relaxed">Forex is standardized. 1 standard lot is always 100,000 units. A pip is 0.0001. If you risk $100 on 50 pips, you enter <strong>0.20 lots</strong> (which equals exactly 20,000 GBP).</p>
+                </div>
+                <div class="bg-brand-bg p-6 rounded-xl border border-brand-border hover:border-yellow-500/50 transition-colors">
+                    <h3 class="text-lg font-bold text-yellow-500 mb-2 flex items-center gap-2">
+                        <span class="text-2xl">🥇</span> Metals (XAUUSD)
+                    </h3>
+                    <p class="text-sm text-brand-muted leading-relaxed">Most brokers set 1 lot = 100 Ounces. A standard "pip" in gold is a $0.10 price move. So a 50 pip stop loss means a $5.00 drop in gold price. Always check your broker's contract size.</p>
+                </div>
+                <div class="bg-brand-bg p-6 rounded-xl border border-brand-border hover:border-blue-400/50 transition-colors">
+                    <h3 class="text-lg font-bold text-blue-400 mb-2 flex items-center gap-2">
+                        <span class="text-2xl">📈</span> Indices (NAS100)
+                    </h3>
+                    <p class="text-sm text-brand-muted leading-relaxed">This is where most traders blow accounts. Broker A sets 1 lot = 1 Contract. Broker B sets 1 lot = 10 Contracts. Adjust the <strong>Contract Size</strong> input above to match your specific broker!</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Scripts -->
+    <script>
+        // Initialize Icons
+        feather.replace();
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // Asset Configurations
+            const ASSETS = {
+                'GBPUSD': {
+                    name: 'GBPUSD',
+                    defaultContract: 100000,
+                    unitName: 'Units',
+                    pipSize: 0.0001,
+                    slLabel: 'Stop Loss (Pips)',
+                    helperText: 'Standard: 100,000 units per lot',
+                    pointLabel: 'Value per Pip (1 Lot)'
+                },
+                'XAUUSD': {
+                    name: 'XAUUSD',
+                    defaultContract: 100,
+                    unitName: 'Ounces (oz)',
+                    pipSize: 0.1, // 1 pip = 0.1 price move
+                    slLabel: 'Stop Loss (Pips - e.g. 50 = $5.00 move)',
+                    helperText: 'Standard check: Usually 100 oz per lot',
+                    pointLabel: 'Value per Pip (1 Lot)'
+                },
+                'NAS100': {
+                    name: 'NAS100',
+                    defaultContract: 1, // Exness/FTMO often use 1. Some use 10.
+                    unitName: 'Contracts',
+                    pipSize: 1.0, // Measured in index points
+                    slLabel: 'Stop Loss (Index Points)',
+                    helperText: 'CRITICAL: Check broker (Usually 1 or 10)',
+                    pointLabel: 'Value per Point (1 Lot)'
+                }
+            };
+
+            let currentAsset = 'GBPUSD';
+
+            // DOM Elements
+            const balanceInput = document.getElementById('balance');
+            const riskSlider = document.getElementById('risk-slider');
+            const riskInput = document.getElementById('risk-input');
+            const riskDisplay = document.getElementById('risk-display');
+            const stopLossInput = document.getElementById('stop-loss');
+            const contractSizeInput = document.getElementById('contract-size');
+            
+            const slLabel = document.getElementById('sl-label');
+            const unitLabel = document.getElementById('unit-label');
+            const contractHelper = document.getElementById('contract-helper');
+            const pointValueLabel = document.getElementById('point-value-label');
+            
+            const resultLot = document.getElementById('result-lot');
+            const resultUnits = document.getElementById('result-units');
+            const resultUnitsLabel = document.getElementById('result-units-label');
+            const resultRiskAmount = document.getElementById('result-risk-amount');
+            const resultPipValue = document.getElementById('result-pip-value');
+            
+            const assetBtns = document.querySelectorAll('.asset-btn');
+            const copyBtn = document.getElementById('copy-btn');
+
+            // Formatters
+            const currencyFormatter = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+            const numberFormatter = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
+
+            // --- EVENT LISTENERS ---
+
+            // Asset Button Switching Logic
+            assetBtns.forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const target = e.currentTarget;
+                    
+                    // Reset UI for all buttons
+                    assetBtns.forEach(b => {
+                        b.classList.remove('bg-brand-primary', 'text-white', 'border-brand-primary');
+                        b.classList.add('bg-brand-bg', 'text-brand-muted', 'border-brand-border');
+                    });
+                    
+                    // Activate clicked button
+                    target.classList.remove('bg-brand-bg', 'text-brand-muted', 'border-brand-border');
+                    target.classList.add('bg-brand-primary', 'text-white', 'border-brand-primary');
+
+                    // Update State Variables
+                    currentAsset = target.getAttribute('data-asset');
+                    const config = ASSETS[currentAsset];
+
+                    // Update Labels & Automatically fill contract size to help user when switching
+                    contractSizeInput.value = config.defaultContract;
+                    slLabel.innerText = config.slLabel;
+                    unitLabel.innerText = config.unitName;
+                    contractHelper.innerText = config.helperText;
+                    pointValueLabel.innerHTML = `<i data-feather="trending-up" class="w-4 h-4"></i> ${config.pointLabel}`;
+                    resultUnitsLabel.innerText = config.unitName;
+                    
+                    // Re-render feather icons if we injected HTML
+                    feather.replace();
+
+                    // Recalculate
+                    calculate();
+                });
+            });
+
+            // Input Triggers
+            [balanceInput, riskSlider, riskInput, stopLossInput, contractSizeInput].forEach(input => {
+                input.addEventListener('input', calculate);
+            });
+
+            // Sync Risk Slider & Input seamlessly
+            riskSlider.addEventListener('input', (e) => {
+                riskInput.value = e.target.value;
+                riskDisplay.innerText = `${e.target.value}%`;
+            });
+            riskInput.addEventListener('input', (e) => {
+                let val = parseFloat(e.target.value);
+                if(val > 100) val = 100;
+                riskSlider.value = val || 0;
+                riskDisplay.innerText = val ? `${val}%` : `0.0%`;
+            });
+
+            // --- CORE MATH LOGIC ---
+            function calculate() {
+                const balance = parseFloat(balanceInput.value);
+                const riskPct = parseFloat(riskInput.value);
+                const stopLoss = parseFloat(stopLossInput.value);
+                const contractSize = parseFloat(contractSizeInput.value);
+                
+                const config = ASSETS[currentAsset];
+
+                // Validate Inputs to prevent NaN/Infinity (Requires ALL fields to be filled)
+                if (!balance || !riskPct || !stopLoss || !contractSize || stopLoss <= 0) {
+                    resetResults();
+                    return;
+                }
+
+                // 1. Calculate Monetary Risk
+                const riskAmount = balance * (riskPct / 100);
+
+                // 2. Calculate Pip/Point Value for 1 Standard Lot
+                const pipValuePerLot = contractSize * config.pipSize;
+
+                // 3. Calculate Final Platform Lot Size
+                const lotSize = riskAmount / (stopLoss * pipValuePerLot);
+
+                // 4. Calculate Exact Unit Position Size
+                const exactUnits = lotSize * contractSize;
+
+                // --- UI UPDATES ---
+                triggerPulse(resultLot);
+                triggerPulse(resultUnits);
+
+                resultLot.innerText = lotSize.toFixed(2);
+                resultUnits.innerText = numberFormatter.format(exactUnits);
+                resultRiskAmount.innerText = currencyFormatter.format(riskAmount);
+                resultPipValue.innerText = currencyFormatter.format(pipValuePerLot);
+
+                // Dynamic coloring for lot size danger thresholds
+                if(lotSize > 50) {
+                    resultLot.className = "text-6xl font-black text-brand-danger tracking-tighter mb-4 break-words";
+                } else if(lotSize > 10) {
+                    resultLot.className = "text-6xl font-black text-yellow-400 tracking-tighter mb-4 break-words";
+                } else {
+                    resultLot.className = "text-6xl font-black text-brand-accent tracking-tighter mb-4 break-words";
+                }
+            }
+
+            function resetResults() {
+                resultLot.innerText = "0.00";
+                resultUnits.innerText = "0";
+                resultRiskAmount.innerText = "$0.00";
+                resultPipValue.innerText = "$0.00";
+                resultLot.className = "text-6xl font-black text-brand-muted tracking-tighter mb-4 break-words";
+            }
+
+            // Small CSS animation trigger for UX
+            function triggerPulse(element) {
+                element.classList.remove('update-pulse');
+                void element.offsetWidth; // Trigger reflow
+                element.classList.add('update-pulse');
+            }
+
+            // Copy Strategy to Clipboard Feature
+            copyBtn.addEventListener('click', () => {
+                if (resultLot.innerText === "0.00" || resultLot.innerText === "NaN") return;
+                
+                const text = `🎯 FxLots PRO | ${ASSETS[currentAsset].name} Trade Setup\n` +
+                             `-----------------------------------\n` +
+                             `Risk Amount: ${resultRiskAmount.innerText} (${riskInput.value}% of account)\n` +
+                             `Stop Loss: ${stopLossInput.value} ${currentAsset==='NAS100'?'Points':'Pips'}\n` +
+                             `-----------------------------------\n` +
+                             `Platform Lot Size: ${resultLot.innerText} Lots\n` +
+                             `Exact Position: ${resultUnits.innerText} ${ASSETS[currentAsset].unitName}\n`;
+                
+                navigator.clipboard.writeText(text).then(() => {
+                    const originalHTML = copyBtn.innerHTML;
+                    copyBtn.innerHTML = `<i data-feather="check-circle" class="w-5 h-5"></i><span>Copied to Clipboard!</span>`;
+                    copyBtn.classList.replace('bg-brand-primary', 'bg-brand-accent');
+                    copyBtn.classList.replace('hover:bg-brand-primaryHover', 'hover:bg-brand-accent');
+                    feather.replace();
+                    
+                    setTimeout(() => {
+                        copyBtn.innerHTML = originalHTML;
+                        copyBtn.classList.replace('bg-brand-accent', 'bg-brand-primary');
+                        copyBtn.classList.replace('hover:bg-brand-accent', 'hover:bg-brand-primaryHover');
+                        feather.replace();
+                    }, 2500);
+                });
+            });
+
+            // Initialize app calculations on load
+            calculate();
+        });
+    </script>
+</body>
+</html>
